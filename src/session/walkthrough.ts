@@ -34,6 +34,13 @@ export type Session = {
   replication: number | null
 }
 
+export const resetOnSystemChange = [
+  'writeShare',
+  'bytesPerRead',
+  'bytesPerWrite',
+  'retentionDays',
+] as const satisfies readonly SessionField[]
+
 const emptyFields: Record<SessionField, null> = {
   dailyUsers: null,
   monthlyUsers: null,
@@ -61,21 +68,10 @@ export function selectSystem(session: Session, systemId: string): Session {
     ...session,
     systemId: preset.id,
     checks: [...preset.openingChecks],
-    writeShare: preset.defaults.writeShare,
-    bytesPerRead: preset.defaults.bytesPerRead,
-    bytesPerWrite: preset.defaults.bytesPerWrite,
-    retentionDays: preset.defaults.retentionDays,
   }
-  if (!first) return next
-  return {
-    ...next,
-    dailyUsers: preset.defaults.dailyUsers,
-    requestsPerUserPerDay: preset.defaults.requestsPerUserPerDay,
-    peakFactor: preset.defaults.peakFactor,
-    qpsPerBox: preset.defaults.qpsPerBox,
-    coresPerBox: preset.defaults.coresPerBox,
-    replication: preset.defaults.replication,
-  }
+  if (first) return { ...next, ...preset.defaults }
+  for (const field of resetOnSystemChange) next[field] = preset.defaults[field]
+  return next
 }
 
 export function toggleCheck(session: Session, requirementId: string): Session {
@@ -108,7 +104,9 @@ function withDailyFromMonthly(session: Session): Session {
 }
 
 export function setField(session: Session, field: SessionField, value: number | null): Session {
-  return withDailyFromMonthly({ ...session, [field]: accepted(field, value) })
+  const next = withDailyFromMonthly({ ...session, [field]: accepted(field, value) })
+  if (next[field] === session[field] && next.dailyUsers === session.dailyUsers) return session
+  return next
 }
 
 export function setMode(session: Session, mode: ScaleMode): Session {

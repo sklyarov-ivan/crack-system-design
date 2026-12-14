@@ -3,6 +3,7 @@ import { patterns, systems } from '../catalog/systems.ts'
 import type { Session, SessionField } from '../session/walkthrough.ts'
 import {
   initialSession,
+  resetOnSystemChange,
   selectSystem,
   setField,
   setMode,
@@ -103,25 +104,22 @@ function toEstimateInput(session: Session): EstimateInput | null {
   }
 }
 
-const resetFields = new Set<SessionField>([
-  'writeShare',
-  'bytesPerRead',
-  'bytesPerWrite',
-  'retentionDays',
-])
-
 export function Walkthrough() {
   const [session, setSession] = useState(initialSession)
   const preset = systems.find((entry) => entry.id === session.systemId)
   const pattern = patterns.find((entry) => entry.id === preset?.patternId)
   const input = preset ? toEstimateInput(session) : null
   const result = input ? estimate(input) : null
-  const servers = result && result.servers !== undefined ? result.servers : undefined
+  const servers = result?.servers
 
   function edit(field: SessionField, allowFraction = false) {
     return (
       <NumberField
-        key={resetFields.has(field) ? `${session.systemId}-${field}` : field}
+        key={
+          resetOnSystemChange.some((item) => item === field)
+            ? `${session.systemId}-${field}`
+            : field
+        }
         label={fieldLabel[field]}
         value={session[field]}
         allowFraction={allowFraction}
