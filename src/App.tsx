@@ -1,3 +1,5 @@
+import { Walkthrough } from './view/Walkthrough.tsx'
+
 export default function App() {
-  return <main aria-label="Walkthrough" />
+  return <Walkthrough />
 }
