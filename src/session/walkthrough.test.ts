@@ -43,9 +43,9 @@ describe('walkthrough session', () => {
   })
 
   it('keeps a check that belongs to the system and ignores one that does not', () => {
-    const checked = toggleCheck(selectSystem(initialSession(), 'twitter'), 'fan-out-worker')
-    expect(checked.checks).toEqual(['fan-out-worker'])
-    expect(toggleCheck(checked, 'ranker').checks).toEqual(['fan-out-worker'])
+    const checked = toggleCheck(selectSystem(initialSession(), 'twitter'), 'cache')
+    expect(checked.checks).toEqual(['cache'])
+    expect(toggleCheck(checked, 'ranker').checks).toEqual(['cache'])
   })
 
   it('keeps shared scale, resets system assumptions, and clears checks', () => {

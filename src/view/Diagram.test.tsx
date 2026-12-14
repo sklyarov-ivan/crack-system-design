@@ -79,17 +79,21 @@ describe('diagram', () => {
     const user = await open('Twitter')
     await replace(user, 'Daily users', '')
     expect(diagram().getByText('Client')).toBeTruthy()
+    expect(diagram().getByText('Client').parentElement?.querySelector('svg')).toBeTruthy()
     expect(diagram().getByText('Timeline store')).toBeTruthy()
     expect(diagram().getByText('App tier')).toBeTruthy()
     expect(diagram().queryByText(/App tier \d/)).toBeNull()
     expect(diagram().queryByText(/one box absorbs the peak/i)).toBeNull()
   })
 
-  it('draws transcode workers without changing storage', async () => {
+  it('draws the raw upload store and the segment store without a checkbox', async () => {
     const user = await open('YouTube')
     const before = screen.getByRole('region', { name: 'Results' }).textContent
-    await user.click(screen.getByRole('checkbox', { name: 'Transcode workers' }))
+    expect(diagram().getByText('Raw upload store')).toBeTruthy()
     expect(diagram().getByText('Transcode workers')).toBeTruthy()
+    expect(diagram().getByText('Segment store')).toBeTruthy()
+    await user.click(screen.getByRole('checkbox', { name: 'CDN' }))
+    expect(diagram().getByText('CDN')).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Results' }).textContent).toBe(before)
   })
 

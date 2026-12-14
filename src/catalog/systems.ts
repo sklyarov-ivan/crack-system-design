@@ -22,17 +22,17 @@ export const patterns: readonly Pattern[] = [
   {
     id: 'media',
     tradeoff:
-      'Uploads land in object storage, and playback reads those objects through the app tier.',
+      'The raw upload store takes the file. Workers split it into playable segments and write those to the segment store.',
   },
   {
     id: 'object-sync',
     tradeoff:
-      'File bytes live in the blob store, and a metadata store records names and sharing.',
+      'The app records names and sharing in the metadata store. Block servers split each file, and the block store holds those blocks.',
   },
   {
     id: 'chat',
     tradeoff:
-      'Each message is appended to a conversation log, and the connection tier holds the live session.',
+      'Each message is appended to the conversation log, and a copy waits in the offline inbox until the connection tier can deliver it.',
   },
   {
     id: 'search',
@@ -42,12 +42,12 @@ export const patterns: readonly Pattern[] = [
   {
     id: 'coding-agent',
     tradeoff:
-      'The gateway runs a loop that calls a model provider and reads and writes the workspace.',
+      'The gateway runs a loop that calls a model provider, and the tool sandbox reads and writes the workspace.',
   },
   {
     id: 'support-agent',
     tradeoff:
-      'The gateway runs a loop that calls a model provider and reads and writes the conversation store.',
+      'The gateway runs a loop that calls a model provider, reads the retrieval index, and writes the conversation store.',
   },
 ]
 
@@ -63,10 +63,11 @@ export const systems: readonly SystemPreset[] = [
     alwaysDrawn: [
       { id: 'client', label: 'Client' },
       { id: 'app-tier', label: 'App tier' },
+      { id: 'post-store', label: 'Post store' },
+      { id: 'fan-out-worker', label: 'Fan-out worker' },
       { id: 'timeline-store', label: 'Timeline store' },
     ],
     optional: [
-      { id: 'fan-out-worker', label: 'Fan-out worker' },
       { id: 'media-store', label: 'Media store' },
       { id: 'cache', label: 'Cache' },
     ],
@@ -84,11 +85,12 @@ export const systems: readonly SystemPreset[] = [
     alwaysDrawn: [
       { id: 'client', label: 'Client' },
       { id: 'app-tier', label: 'App tier' },
+      { id: 'post-store', label: 'Post store' },
+      { id: 'fan-out-worker', label: 'Fan-out worker' },
       { id: 'timeline-store', label: 'Timeline store' },
     ],
     optional: [
       { id: 'ranker', label: 'Ranker' },
-      { id: 'fan-out-worker', label: 'Fan-out worker' },
       { id: 'media-store', label: 'Media store' },
       { id: 'cache', label: 'Cache' },
     ],
@@ -100,18 +102,20 @@ export const systems: readonly SystemPreset[] = [
     name: 'YouTube',
     patternId: 'media',
     caption:
-      'A request is a video upload or a playback read, and the storage numbers are object storage.',
+      'A request is a video upload or a playback read, and the storage numbers are the segment store.',
     servingTierId: 'app-tier',
-    primaryStoreId: 'object-storage',
+    primaryStoreId: 'segment-store',
     alwaysDrawn: [
       { id: 'client', label: 'Client' },
       { id: 'app-tier', label: 'App tier' },
-      { id: 'object-storage', label: 'Object storage' },
+      { id: 'metadata-store', label: 'Metadata store' },
+      { id: 'raw-upload-store', label: 'Raw upload store' },
+      { id: 'transcode-workers', label: 'Transcode workers' },
+      { id: 'segment-store', label: 'Segment store' },
     ],
     optional: [
-      { id: 'upload-queue', label: 'Upload queue' },
-      { id: 'transcode-workers', label: 'Transcode workers' },
       { id: 'cdn', label: 'CDN' },
+      { id: 'metadata-cache', label: 'Metadata cache' },
     ],
     openingChecks: [],
     defaults: {
@@ -132,17 +136,18 @@ export const systems: readonly SystemPreset[] = [
     name: 'Google Drive',
     patternId: 'object-sync',
     caption:
-      'A request is a file write or a file read, and the storage numbers are the blob store.',
+      'A request is a file write or a file read, and the storage numbers are the block store.',
     servingTierId: 'app-tier',
-    primaryStoreId: 'blob-store',
+    primaryStoreId: 'block-store',
     alwaysDrawn: [
       { id: 'client', label: 'Client' },
       { id: 'app-tier', label: 'App tier' },
       { id: 'metadata-store', label: 'Metadata store' },
-      { id: 'blob-store', label: 'Blob store' },
+      { id: 'block-servers', label: 'Block servers' },
+      { id: 'block-store', label: 'Block store' },
     ],
     optional: [
-      { id: 'chunk-sync', label: 'Chunk sync' },
+      { id: 'sync-notifier', label: 'Sync notifier' },
       { id: 'sharing', label: 'Sharing' },
     ],
     openingChecks: [],
@@ -170,10 +175,11 @@ export const systems: readonly SystemPreset[] = [
     alwaysDrawn: [
       { id: 'client', label: 'Client' },
       { id: 'connection-tier', label: 'Connection tier' },
+      { id: 'offline-inbox', label: 'Offline inbox' },
       { id: 'conversation-log', label: 'Conversation log' },
     ],
     optional: [
-      { id: 'offline-inbox', label: 'Offline inbox' },
+      { id: 'media-store', label: 'Media store' },
       { id: 'presence', label: 'Presence' },
     ],
     openingChecks: [],
@@ -201,9 +207,10 @@ export const systems: readonly SystemPreset[] = [
     alwaysDrawn: [
       { id: 'client', label: 'Client' },
       { id: 'query-tier', label: 'Query tier' },
+      { id: 'indexer', label: 'Indexer' },
       { id: 'index', label: 'Index' },
     ],
-    optional: [{ id: 'indexer', label: 'Indexer' }],
+    optional: [{ id: 'document-store', label: 'Document store' }],
     openingChecks: [],
     defaults: {
       dailyUsers: 100_000_000,
@@ -231,10 +238,10 @@ export const systems: readonly SystemPreset[] = [
       { id: 'gateway', label: 'Gateway' },
       { id: 'loop', label: 'Loop' },
       { id: 'model-provider', label: 'Model provider' },
+      { id: 'tool-sandbox', label: 'Tool sandbox' },
       { id: 'workspace', label: 'Workspace' },
     ],
     optional: [
-      { id: 'tool-sandbox', label: 'Tool sandbox' },
       { id: 'checkpoint-store', label: 'Checkpoint store' },
       { id: 'human-pause', label: 'Human pause' },
       { id: 'long-job-queue', label: 'Long-job queue' },
@@ -266,10 +273,10 @@ export const systems: readonly SystemPreset[] = [
       { id: 'gateway', label: 'Gateway' },
       { id: 'loop', label: 'Loop' },
       { id: 'model-provider', label: 'Model provider' },
+      { id: 'retrieval-index', label: 'Retrieval index' },
       { id: 'conversation-store', label: 'Conversation store' },
     ],
     optional: [
-      { id: 'retrieval-index', label: 'Retrieval index' },
       { id: 'ticket-queue', label: 'Ticket queue' },
       { id: 'human-pause', label: 'Human pause' },
     ],

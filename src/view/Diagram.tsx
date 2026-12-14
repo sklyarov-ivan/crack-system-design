@@ -1,4 +1,5 @@
 import type { CatalogNode } from '../catalog/types.ts'
+import { NodeIcon } from './nodeIcon.tsx'
 
 export function Diagram({
   alwaysDrawn,
@@ -37,7 +38,10 @@ export function Diagram({
       {nodes.map((node, index) => (
         <div key={node.id} className="flex items-center gap-2">
           {index > 0 && <span aria-hidden="true">→</span>}
-          <div className="rounded border border-slate-300 px-3 py-2">{node.label}</div>
+          <div className="flex flex-col items-center gap-1 rounded border border-slate-300 px-3 py-2 text-center">
+            <NodeIcon id={node.id} />
+            <span>{node.label}</span>
+          </div>
         </div>
       ))}
       {servers === 1 && <p>One box absorbs the peak</p>}

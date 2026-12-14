@@ -31,6 +31,20 @@ describe('catalog', () => {
     expect(otherIds).toHaveLength(6)
   })
 
+  it('draws YouTube as an upload store, workers, and a segment store', () => {
+    const youtube = system('YouTube')
+    expect(youtube.alwaysDrawn.map((node) => node.label)).toEqual([
+      'Client',
+      'App tier',
+      'Metadata store',
+      'Raw upload store',
+      'Transcode workers',
+      'Segment store',
+    ])
+    expect(youtube.primaryStoreId).toBe('segment-store')
+    expect(youtube.optional.map((node) => node.id)).not.toContain('transcode-workers')
+  })
+
   it('opens Twitter with no checks and Facebook with the ranker', () => {
     const twitter = system('Twitter')
     const facebook = system('Facebook')
