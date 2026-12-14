@@ -83,6 +83,38 @@ describe('walkthrough session', () => {
     expect(session.dailyUsers).toBe(99)
   })
 
+  it('leaves daily users alone while a monthly input is still empty', () => {
+    let session = selectSystem(initialSession(), 'twitter')
+    session = setMode(session, 'monthly')
+    session = setField(session, 'monthlyUsers', 200)
+    expect(session.dailyUsers).toBe(150_000_000)
+    session = setMode(session, 'daily')
+    expect(session.dailyUsers).toBe(150_000_000)
+  })
+
+  it('recomputes daily users from both monthly inputs when entering monthly', () => {
+    let session = selectSystem(initialSession(), 'twitter')
+    session = setMode(session, 'monthly')
+    session = setField(session, 'monthlyUsers', 200)
+    session = setField(session, 'dailyActiveFraction', 0.25)
+    session = setMode(session, 'daily')
+    session = setField(session, 'dailyUsers', 7)
+    session = setMode(session, 'monthly')
+    expect(session.dailyUsers).toBe(50)
+  })
+
+  it('keeps typed scale and checks when the same system is selected again', () => {
+    let session = selectSystem(initialSession(), 'twitter')
+    session = setField(session, 'writeShare', 2 / 102)
+    session = setField(session, 'bytesPerWrite', 7)
+    session = toggleCheck(session, 'cache')
+    const again = selectSystem(session, 'twitter')
+    expect(again).toBe(session)
+    expect(again.writeShare).toBe(2 / 102)
+    expect(again.bytesPerWrite).toBe(7)
+    expect(again.checks).toEqual(['cache'])
+  })
+
   it('stores monthly users times the fraction as daily users when switching to daily', () => {
     let session = selectSystem(initialSession(), 'twitter')
     session = setMode(session, 'monthly')

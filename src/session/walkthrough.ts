@@ -61,6 +61,7 @@ export function initialSession(): Session {
 }
 
 export function selectSystem(session: Session, systemId: string): Session {
+  if (session.systemId === systemId) return session
   const preset = systems.find((entry) => entry.id === systemId)
   if (!preset) return session
   const first = session.systemId === null
@@ -97,9 +98,7 @@ function accepted(field: SessionField, value: number | null): number | null {
 
 function withDailyFromMonthly(session: Session): Session {
   if (session.mode !== 'monthly') return session
-  if (session.monthlyUsers === null || session.dailyActiveFraction === null) {
-    return { ...session, dailyUsers: null }
-  }
+  if (session.monthlyUsers === null || session.dailyActiveFraction === null) return session
   return { ...session, dailyUsers: session.monthlyUsers * session.dailyActiveFraction }
 }
 
@@ -120,6 +119,13 @@ export function setMode(session: Session, mode: ScaleMode): Session {
       }
     }
     return { ...session, mode }
+  }
+  if (session.monthlyUsers !== null && session.dailyActiveFraction !== null) {
+    return {
+      ...session,
+      mode,
+      dailyUsers: session.monthlyUsers * session.dailyActiveFraction,
+    }
   }
   return { ...session, mode }
 }
